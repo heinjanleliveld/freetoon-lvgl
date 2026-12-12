@@ -1265,6 +1265,271 @@ static lv_obj_t * sim_inbox_overlay(void) {
     return s;
 }
 
+/* Popup demos (ui_popup.h): a settings-like page behind, the popup on lv_layer_top(). Each demo first
+ * closes the popup of the one before, so `all` shows one at a time. */
+#include "ui_popup.h"
+static lv_obj_t * sim_popup_bg(void) {
+    ui_popup_close_all();
+    lv_obj_t * scr = lv_obj_create(NULL);
+    lv_obj_set_style_bg_color(scr, lv_color_hex(THEME_BG), 0);
+    lv_obj_clear_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_t * t = lv_label_create(scr);
+    lv_obj_set_style_text_color(t, lv_color_hex(THEME_TEXT_HI), 0);
+    lv_obj_set_style_text_font(t, SF(28), 0);
+    lv_label_set_text(t, tr("Instellingen", "Settings"));
+    lv_obj_align(t, LV_ALIGN_TOP_LEFT, 24, SY(20));
+    for (int i = 0; i < 6; i++) {
+        lv_obj_t * r = lv_obj_create(scr);
+        lv_obj_set_size(r, DISP_HOR - 40, SY(54));
+        lv_obj_align(r, LV_ALIGN_TOP_LEFT, 20, SY(80) + i * SY(66));
+        lv_obj_set_style_bg_color(r, lv_color_hex(THEME_CARD_BG), 0);
+        lv_obj_set_style_border_width(r, 0, 0);
+        lv_obj_set_style_radius(r, 12, 0);
+        lv_obj_clear_flag(r, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_t * l = lv_label_create(r);
+        lv_obj_set_style_text_color(l, lv_color_hex(THEME_TEXT_DIM), 0);
+        lv_obj_set_style_text_font(l, SF(18), 0);
+        lv_label_set_text_fmt(l, "%s %d", tr("Instelling", "Setting"), i + 1);
+        lv_obj_center(l);
+    }
+    return scr;
+}
+static lv_obj_t * sim_popup_text(lv_obj_t * parent, const char * txt) {
+    lv_obj_t * l = lv_label_create(parent);
+    lv_obj_set_width(l, LV_PCT(100));
+    lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_color(l, lv_color_hex(THEME_TEXT_DIM), 0);
+    lv_obj_set_style_text_font(l, SF(18), 0);
+    lv_label_set_text(l, txt);
+    return l;
+}
+static void sim_popup_rows(lv_obj_t * content, int n) {
+    lv_obj_set_flex_flow(content, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_row(content, SY(8), 0);
+    for (int i = 0; i < n; i++) {
+        lv_obj_t * r = lv_obj_create(content);
+        lv_obj_set_size(r, LV_PCT(100), SY(48));
+        lv_obj_set_style_bg_color(r, lv_color_hex(THEME_BG), 0);
+        lv_obj_set_style_border_width(r, 0, 0);
+        lv_obj_set_style_radius(r, 10, 0);
+        lv_obj_clear_flag(r, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_t * l = lv_label_create(r);
+        lv_obj_set_style_text_color(l, lv_color_hex(THEME_TEXT_HI), 0);
+        lv_obj_set_style_text_font(l, SF(18), 0);
+        lv_label_set_text_fmt(l, "%s %d", tr("Veld", "Field"), i + 1);
+        lv_obj_align(l, LV_ALIGN_LEFT_MID, 8, 0);
+    }
+}
+static lv_obj_t * sim_popup_s_create(void) {
+    lv_obj_t * scr = sim_popup_bg();
+    ui_popup_t p = ui_popup_create(tr("Lamp verwijderen?", "Remove light?"), UI_POPUP_S, 0);
+    sim_popup_text(p.content, tr("De lamp verdwijnt uit de lijst. Je kunt hem later opnieuw toevoegen.",
+                                 "The light leaves the list. You can add it again later."));
+    ui_popup_add_button(&p, tr("Annuleren", "Cancel"), NULL, NULL, UI_POPUP_BTN_NEUTRAL);
+    ui_popup_add_button(&p, tr("Verwijderen", "Remove"), NULL, NULL, UI_POPUP_BTN_BAD);
+    return scr;
+}
+/* S with UI_POPUP_DANGER: what cannot be undone (a restart). */
+static lv_obj_t * sim_popup_sd_create(void) {
+    lv_obj_t * scr = sim_popup_bg();
+    ui_popup_t p = ui_popup_create(tr("Opnieuw opstarten?", "Restart?"), UI_POPUP_S, UI_POPUP_DANGER);
+    sim_popup_text(p.content, tr("De Toon start opnieuw op. Dit duurt ongeveer een minuut.",
+                                 "The Toon restarts. This takes about a minute."));
+    ui_popup_add_button(&p, tr("Annuleren", "Cancel"), NULL, NULL, UI_POPUP_BTN_NEUTRAL);
+    ui_popup_add_button(&p, tr("Herstarten", "Restart"), NULL, NULL, UI_POPUP_BTN_BAD);
+    return scr;
+}
+/* M: a form with a message line (an error here). */
+static lv_obj_t * sim_popup_m_create(void) {
+    lv_obj_t * scr = sim_popup_bg();
+    ui_popup_t p = ui_popup_create(tr("Tarief instellen", "Set rate"), UI_POPUP_M, 0);
+    sim_popup_rows(p.content, 3);
+    ui_popup_set_message(&p, tr("Waarde moet tussen 0 en 99 liggen.", "The value must be between 0 and 99."), 1);
+    ui_popup_add_button(&p, tr("Annuleren", "Cancel"), NULL, NULL, UI_POPUP_BTN_NEUTRAL);
+    ui_popup_add_button(&p, tr("Opslaan", "Save"), NULL, NULL, UI_POPUP_BTN_ACCENT);
+    return scr;
+}
+/* M with UI_POPUP_FIT: as high as its content. */
+static lv_obj_t * sim_popup_mf_create(void) {
+    lv_obj_t * scr = sim_popup_bg();
+    ui_popup_t p = ui_popup_create(tr("Dag kiezen", "Choose a day"), UI_POPUP_M, UI_POPUP_FIT);
+    sim_popup_rows(p.content, 2);
+    ui_popup_add_button(&p, tr("Sluiten", "Close"), NULL, NULL, UI_POPUP_BTN_NEUTRAL);
+    return scr;
+}
+/* The question helper: S with two answers, then with three answers and the danger look. */
+static int sim_ask_dummy(int answer, ui_popup_t * p, void * ud) { (void)answer; (void)p; (void)ud; return 0; }
+static lv_obj_t * sim_popup_ask_create(void) {
+    lv_obj_t * scr = sim_popup_bg();
+    ui_popup_ask(&(ui_ask_t){ .title = tr("Verbinding verbreken?", "Disconnect?"),
+        .text = tr("De Toon verlaat het netwerk tot hij opnieuw verbindt.", "The Toon leaves the network until it reconnects."),
+        .yes = tr("Verbreek", "Disconnect"), .yes_style = UI_POPUP_BTN_BAD, .on_answer = sim_ask_dummy });
+    return scr;
+}
+static lv_obj_t * sim_popup_ask3_create(void) {
+    lv_obj_t * scr = sim_popup_bg();
+    ui_popup_ask(&(ui_ask_t){ .title = tr("Herstarten", "Restart"),
+        .text = tr("UI herstarten laadt de instellingen opnieuw.\nToon herstarten start het hele apparaat opnieuw op.",
+                   "Restart UI reloads the settings.\nRestart Toon reboots the whole device."),
+        .yes = tr("UI herstarten", "Restart UI"), .yes_style = UI_POPUP_BTN_OK,
+        .yes2 = tr("Toon herstarten", "Restart Toon"), .yes2_style = UI_POPUP_BTN_BAD,
+        .flags = UI_POPUP_DANGER, .on_answer = sim_ask_dummy });
+    return scr;
+}
+
+/* `popuptest`: self-test of ui_popup (timers die with the popup, the on-delete hook runs once however the
+ * popup ends, the close hook can veto, tap-outside rules, stacking). Prints one line per check, exit 1 on a failure. */
+static int pt_fail, pt_ticks, pt_deleted, pt_hook_calls, pt_hook_answer;
+#define PT_CHECK(cond, what) do { if (cond) printf("[popuptest] ok   %s\n", what); \
+                                   else { printf("[popuptest] FAIL %s\n", what); pt_fail++; } } while (0)
+static void pt_tick(lv_timer_t * t) { (void)t; pt_ticks++; }
+static void pt_gone(void * ud) { (void)ud; pt_deleted++; }
+static int  pt_close_hook(void * ud) { (void)ud; pt_hook_calls++; return pt_hook_answer; }
+static int pt_answers_n, pt_last_answer, pt_answer_keep;
+static int pt_answer(int answer, ui_popup_t * p, void * ud) { (void)p; (void)ud; pt_answers_n++; pt_last_answer = answer; return pt_answer_keep; }
+static void pt_pump(int frames) { for (int i = 0; i < frames; i++) { lv_timer_handler(); lv_tick_inc(16); } }
+
+static int sim_popup_test(void) {
+    pt_fail = 0;
+
+    /* 1. a timer runs while the popup is open and stops when it is closed; the hook runs once */
+    pt_ticks = pt_deleted = 0;
+    ui_popup_t a = ui_popup_create("test", UI_POPUP_M, 0);
+    PT_CHECK(ui_popup_count() == 1, "one popup is open after create");
+    PT_CHECK(ui_popup_add_timer(&a, pt_tick, 20, NULL) != NULL, "add_timer returns a timer");
+    ui_popup_set_on_delete(&a, pt_gone, NULL);
+    pt_pump(12);
+    PT_CHECK(pt_ticks >= 3, "the timer ticks while the popup is open");
+    PT_CHECK(pt_deleted == 0, "the on-delete hook has not run yet");
+    ui_popup_close(&a);
+    PT_CHECK(pt_deleted == 0, "close is asynchronous (hook not run inside the call)");
+    pt_pump(2);
+    PT_CHECK(pt_deleted == 1, "the on-delete hook runs once after ui_popup_close");
+    PT_CHECK(ui_popup_count() == 0, "no popup is open after close");
+    int frozen = pt_ticks;
+    pt_pump(12);
+    PT_CHECK(pt_ticks == frozen, "the timer is gone with the popup (no more ticks)");
+
+    /* 2. the X closes it */
+    pt_deleted = 0;
+    ui_popup_t b = ui_popup_create("x", UI_POPUP_M, 0);
+    ui_popup_set_on_delete(&b, pt_gone, NULL);
+    PT_CHECK(b.close != NULL, "M has an X");
+    lv_event_send(b.close, LV_EVENT_CLICKED, NULL);
+    pt_pump(2);
+    PT_CHECK(pt_deleted == 1 && ui_popup_count() == 0, "the X closes the popup and runs the hook");
+
+    /* 3. the close hook can veto, and lets it close when it answers 0 */
+    pt_deleted = pt_hook_calls = 0;
+    ui_popup_t c = ui_popup_create("veto", UI_POPUP_M, 0);
+    ui_popup_set_on_close(&c, pt_close_hook, NULL);
+    ui_popup_set_on_delete(&c, pt_gone, NULL);
+    pt_hook_answer = 1;
+    lv_event_send(c.close, LV_EVENT_CLICKED, NULL);
+    pt_pump(2);
+    PT_CHECK(pt_hook_calls == 1 && pt_deleted == 0 && ui_popup_count() == 1, "the close hook answering 1 keeps the popup open");
+    pt_hook_answer = 0;
+    lv_event_send(c.close, LV_EVENT_CLICKED, NULL);
+    pt_pump(2);
+    PT_CHECK(pt_hook_calls == 2 && pt_deleted == 1 && ui_popup_count() == 0, "the close hook answering 0 lets it close");
+
+    /* 4. tap outside: closes M, not S */
+    pt_deleted = 0;
+    ui_popup_t d = ui_popup_create("m", UI_POPUP_M, 0);
+    ui_popup_set_on_delete(&d, pt_gone, NULL);
+    lv_event_send(d.backdrop, LV_EVENT_CLICKED, NULL);
+    pt_pump(2);
+    PT_CHECK(pt_deleted == 1, "a tap on the dimmed area closes M");
+    pt_deleted = 0;
+    ui_popup_t e = ui_popup_create("s", UI_POPUP_S, 0);
+    ui_popup_set_on_delete(&e, pt_gone, NULL);
+    lv_event_send(e.backdrop, LV_EVENT_CLICKED, NULL);
+    pt_pump(2);
+    PT_CHECK(pt_deleted == 0 && ui_popup_count() == 1, "a tap on the dimmed area does not close S");
+    PT_CHECK(e.close == NULL, "S has no X by default");
+    ui_popup_close(&e);
+    pt_pump(2);
+    PT_CHECK(pt_deleted == 1 && ui_popup_count() == 0, "S closes with ui_popup_close");
+
+    /* 5. deleting the backdrop directly (the screen goes away) runs the hook and kills the timers */
+    pt_ticks = pt_deleted = 0;
+    ui_popup_t f = ui_popup_create("del", UI_POPUP_M, 0);
+    ui_popup_add_timer(&f, pt_tick, 20, NULL);
+    ui_popup_set_on_delete(&f, pt_gone, NULL);
+    lv_obj_del(f.backdrop);
+    PT_CHECK(pt_deleted == 1 && ui_popup_count() == 0, "lv_obj_del of the backdrop runs the hook at once");
+    pt_pump(12);
+    PT_CHECK(pt_ticks == 0, "its timer did not tick after the delete");
+
+    /* 6. at most 4 timers */
+    ui_popup_t g = ui_popup_create("timers", UI_POPUP_M, 0);
+    int ok = 1;
+    for (int i = 0; i < 4; i++) ok &= ui_popup_add_timer(&g, pt_tick, 1000, NULL) != NULL;
+    PT_CHECK(ok, "four timers are accepted");
+    PT_CHECK(ui_popup_add_timer(&g, pt_tick, 1000, NULL) == NULL, "the fifth timer is refused");
+    ui_popup_close_all();
+    pt_pump(2);
+
+    /* 7. stacking: two popups, close_all runs both hooks once */
+    pt_deleted = 0;
+    ui_popup_t h1 = ui_popup_create("one", UI_POPUP_M, 0);
+    ui_popup_t h2 = ui_popup_create("two", UI_POPUP_S, 0);
+    ui_popup_set_on_delete(&h1, pt_gone, NULL);
+    ui_popup_set_on_delete(&h2, pt_gone, NULL);
+    PT_CHECK(ui_popup_count() == 2, "two popups can be open at once");
+    ui_popup_close_all();
+    PT_CHECK(pt_deleted == 2 && ui_popup_count() == 0, "close_all closes both and runs both hooks once");
+
+    /* 8. the message line shows and hides */
+    ui_popup_t m = ui_popup_create("msg", UI_POPUP_M, 0);
+    ui_popup_add_button(&m, "OK", NULL, NULL, UI_POPUP_BTN_ACCENT);
+    ui_popup_set_message(&m, "oops", 1);
+    PT_CHECK(m.message && !lv_obj_has_flag(m.message, LV_OBJ_FLAG_HIDDEN), "set_message shows the line");
+    PT_CHECK(lv_obj_get_index(m.message) < lv_obj_get_index(m.footer), "the message sits above the buttons");
+    ui_popup_set_message(&m, "", 0);
+    PT_CHECK(lv_obj_has_flag(m.message, LV_OBJ_FLAG_HIDDEN), "an empty message hides the line");
+    ui_popup_close_all();
+
+    /* 9. a question: three answers, no X, a tap outside does nothing; the answer closes it once */
+    pt_deleted = 0; pt_answers_n = 0; pt_answer_keep = 0;
+    ui_popup_t q = ui_popup_ask(&(ui_ask_t){ .title = "q", .text = "sure?", .yes = "Yes", .yes_style = UI_POPUP_BTN_BAD,
+                                             .yes2 = "Other", .yes2_style = UI_POPUP_BTN_OK, .on_answer = pt_answer });
+    ui_popup_set_on_delete(&q, pt_gone, NULL);
+    PT_CHECK(q.close == NULL && q.text != NULL, "a question has no X and has its text");
+    PT_CHECK(lv_obj_get_child_cnt(q.footer) == 3, "cancel, yes and yes2 are three buttons");
+    lv_event_send(q.backdrop, LV_EVENT_CLICKED, NULL);
+    pt_pump(2);
+    PT_CHECK(ui_popup_count() == 1 && pt_answers_n == 0, "a tap outside does not answer a question");
+    lv_event_send(lv_obj_get_child(q.footer, 2), LV_EVENT_CLICKED, NULL);
+    lv_event_send(lv_obj_get_child(q.footer, 2), LV_EVENT_CLICKED, NULL);   /* a second tap before the close */
+    PT_CHECK(pt_answers_n == 1 && pt_last_answer == 2, "the third button answers 2, once");
+    pt_pump(2);
+    PT_CHECK(pt_deleted == 1 && ui_popup_count() == 0, "the answer closes the question");
+
+    /* 9b. four buttons (cancel + three answers) */
+    ui_popup_t q4 = ui_popup_ask(&(ui_ask_t){ .text = "pick", .yes = "A", .yes2 = "B", .yes3 = "C", .on_answer = pt_answer });
+    PT_CHECK(lv_obj_get_child_cnt(q4.footer) == 4, "cancel and three answers are four buttons");
+    pt_answers_n = 0; pt_answer_keep = 0;
+    lv_event_send(lv_obj_get_child(q4.footer, 3), LV_EVENT_CLICKED, NULL);
+    PT_CHECK(pt_answers_n == 1 && pt_last_answer == 3, "the fourth button answers 3");
+    pt_pump(2);   /* the answer closes it (asynchronously) */
+
+    /* 10. the answer callback can keep the question open (a restart that shows 'restarting...') */
+    pt_answers_n = 0; pt_answer_keep = 1; pt_deleted = 0;
+    ui_popup_t q2 = ui_popup_ask(&(ui_ask_t){ .text = "go?", .yes = "Go", .on_answer = pt_answer });
+    ui_popup_set_on_delete(&q2, pt_gone, NULL);
+    lv_event_send(lv_obj_get_child(q2.footer, 1), LV_EVENT_CLICKED, NULL);
+    pt_pump(2);
+    PT_CHECK(pt_answers_n == 1 && pt_last_answer == 1 && ui_popup_count() == 1, "answering 1 with 'keep open' leaves it open");
+    pt_answer_keep = 0;
+    lv_event_send(lv_obj_get_child(q2.footer, 0), LV_EVENT_CLICKED, NULL);
+    pt_pump(2);
+    PT_CHECK(pt_last_answer == 0 && pt_deleted == 1, "cancel answers 0 and closes it");
+
+    printf("[popuptest] %s (%d failed)\n", pt_fail ? "FAILED" : "all passed", pt_fail);
+    return pt_fail ? 1 : 0;
+}
+
 static const sim_screen_t SCREENS[] = {
     { "wxicons",       sim_wxicons_create,                0,         NULL },
     { "wxblocks",      sim_wxblocks_create,               0,         NULL },
@@ -1317,6 +1582,13 @@ static const sim_screen_t SCREENS[] = {
     { "page_btns",     sim_page_btns_create,              SCR_OWNED, NULL },
     { "waste",         sim_waste_overlay,                 0,         NULL },
     { "calendar",      sim_calendar_overlay,              0,         NULL },
+
+    { "popup_s",       sim_popup_s_create,                0,         NULL },
+    { "popup_sd",      sim_popup_sd_create,               0,         NULL },
+    { "popup_m",       sim_popup_m_create,                0,         NULL },
+    { "popup_mf",      sim_popup_mf_create,               0,         NULL },
+    { "popup_ask",     sim_popup_ask_create,              0,         NULL },
+    { "popup_ask3",    sim_popup_ask3_create,             0,         NULL },
 };
 #define N_SCREENS ((int)(sizeof SCREENS / sizeof SCREENS[0]))
 
@@ -2305,6 +2577,8 @@ int main(int argc, char ** argv) {
         fprintf(stderr, "[sim] tgui -> %s\n", out);
         return 0;
     }
+
+    if (!strcmp(mode, "popuptest")) return sim_popup_test();
 
     if (!strcmp(mode, "soak")) {
         int rounds = (argc > 2) ? atoi(argv[2]) : 30;

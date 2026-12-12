@@ -198,9 +198,21 @@ Exit: no `LV_SYMBOL_CLOSE` button outside `ui_page.c`; checker shows 0 header fi
       (wifi, crypto_picker, ha_picker, vent_remote had it top left). `ui_page`: keeps a copy of the full title (a
       LONG_DOT label holds the cut text, so a later refit measured "..." and shrank the title), and
       `ui_page_set_title()` for titles that change. Toon 1 binary 3,304,756 -> 3,296,564 bytes.
-- [ ] Popup variant (settings sub-pages, home selector, dim layout chooser), then the rest: settings,
-      clock_studio, dim_layout_editor, tile_flows.
-      Each with an OLD/NEW sheet.
+- [x] Popup helper `ui_popup.h/.c` (12 Dec, simulator only until the first popup uses it): a card over a dimmed
+      screen on `lv_layer_top()`. Sizes S 560 (as high as its content, no X, a tap outside does not close),
+      M 700 x 420 (scrolls); no L: the settings sub-screens are full-screen pages now, so anything bigger is a
+      `UI_PAGE_OVERLAY`; radius 16, backdrop 70% (40% in light mode), `UI_POPUP_DANGER`
+      (red card), `UI_POPUP_FIT`, footer buttons, a message line, timers that die with the popup
+      (`ui_popup_add_timer`), `ui_popup_set_on_delete` (reset your pointers), a close hook that can veto,
+      stacking. Survey of the ~40 existing popups: sizes, radius, backdrop and close rules differ per popup;
+      the big settings modal shares one global timer between nested popups. Self-test `toonui-sim popuptest`
+      (CI, ASan). `ui_popup_ask()` builds a question (title, text, Cancel, one or two answers, no X, no tap
+      outside) and calls back with the answer. Demo screens `popup_s`, `popup_sd`, `popup_m`, `popup_mf`,
+      `popup_ask`, `popup_ask3`.
+- [ ] Popup helper, part 2: keyboard modes (card at the top, keyboard below; keyboard inside the card),
+      keep the screen awake while open, a wide mode. Then move the existing popups over, questions first
+      (zwave delete, wifi disconnect, restart, p1src).
+- [ ] Pages: settings, clock_studio, dim_layout_editor, tile_flows. Each with an OLD/NEW sheet.
 
 ### Phase 2b: font step D (16 px) - DONE, merged (`4bd30fa`)
 D = B plus `LV_FONT_MONTSERRAT_16 1` and, on Toon 1 only (`DISP_HOR < DESIGN_HOR`), `px >= 12` maps to 16 px and `px >= 10` to 14 px. Toon 2 is unchanged.
