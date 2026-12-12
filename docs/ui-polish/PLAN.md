@@ -186,9 +186,19 @@ Exit: no `LV_SYMBOL_CLOSE` button outside `ui_page.c`; checker shows 0 header fi
       the X is the standard 70x50 / 60x46 at 12 px from the edge (adapters, meteradapters, zwave, stats were 68-74 wide,
       16 px in; the waste and calendar overlays were 76x56); no border on the X in light mode (vent_advanced, waste,
       calendar had one); `vent_advanced` status line 4 px lower and in line with the title.
-- [ ] Popup variant (settings sub-pages, home selector, dim layout chooser), then the rest: hue, wifi, marketplace,
-      forecast, weather14, schedule, the centred-title screens (left now), thermostat, settings.
-      Each with an OLD/NEW sheet.
+- [x] Popup helper `ui_popup.h/.c` (12 Dec, simulator only until the first popup uses it): a card over a dimmed
+      screen on `lv_layer_top()`. Sizes S 560 (as high as its content, no X, a tap outside does not close),
+      M 700 x 420, L 860 x 560 (scrolls); radius 16, backdrop 70% (40% in light mode), `UI_POPUP_DANGER`
+      (red card), `UI_POPUP_FIT`, footer buttons, a message line, timers that die with the popup
+      (`ui_popup_add_timer`), `ui_popup_set_on_delete` (reset your pointers), a close hook that can veto,
+      stacking. Survey of the ~40 existing popups: sizes, radius, backdrop and close rules differ per popup;
+      the big settings modal shares one global timer between nested popups. Self-test `toonui-sim popuptest`
+      (CI, ASan). Demo screens `popup_s`, `popup_sd`, `popup_m`, `popup_mf`, `popup_l`.
+- [ ] Popup helper, part 2: keyboard modes (card at the top, keyboard below; keyboard inside the card),
+      keep the screen awake while open, a wide mode. Then move the existing popups over, questions first
+      (zwave delete, wifi disconnect, restart, p1src).
+- [ ] Pages: hue, wifi, marketplace, forecast, weather14, schedule, the centred-title screens (left now),
+      thermostat, settings. Each with an OLD/NEW sheet.
 
 ### Phase 2b: font step D (16 px) - DONE, merged (`4bd30fa`)
 D = B plus `LV_FONT_MONTSERRAT_16 1` and, on Toon 1 only (`DISP_HOR < DESIGN_HOR`), `px >= 12` maps to 16 px and `px >= 10` to 14 px. Toon 2 is unchanged.

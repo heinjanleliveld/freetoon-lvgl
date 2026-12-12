@@ -76,6 +76,10 @@ jobs:
         run: |
           cd "$(mktemp -d)"
           TOONUI_SIM_PRICES=1 "$GITHUB_WORKSPACE/lvgl_ui_recovered/build-sim-asan/toonui-sim-asan" soak 30
+      - name: Popup test (ASan: timers die with the popup, the on-delete hook runs once)
+        run: |
+          cd "$(mktemp -d)"
+          "$GITHUB_WORKSPACE/lvgl_ui_recovered/build-sim-asan/toonui-sim-asan" popuptest
       - name: Radar player test (ASan)
         run: sh scripts/radar_test.sh lvgl_ui_recovered/build-sim-asan/toonui-sim-asan
       - name: Build sim (Toon 2 and Toon 1 geometry)
