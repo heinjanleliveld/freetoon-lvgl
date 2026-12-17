@@ -170,7 +170,6 @@ static int        tl_rows_fit = 2;      /* rows that fit under the title */
 static int        tl_max_cols = 1;      /* 2 when the tile is wide enough for two columns */
 static int        tl_cw = 0, tl_ch = 0; /* the tile's content size */
 static unsigned   tl_geo_sig = 0;       /* geometry last applied (see update_tile_lights) */
-static char       g_current_rot_id[48] = "";
 
 /* Smart plug tile (LT_SMARTPLUG) */
 static lv_obj_t * tile_smartplug = NULL;
@@ -639,8 +638,7 @@ static void on_tile_preset(lv_event_t * e) {
  * anyway — so the handler just opens the shared picker. Cheaper UI and
  * no fragile tile-→-slot mapping. */
 static void on_tile_longpress(lv_event_t * e) {
-    (void)e;
-    screen_settings_open_tile_slots_modal();
+    screen_settings_open_tile_map_for((int)(intptr_t)lv_event_get_user_data(e));   /* Tegelinhoud, this tile selected */
 }
 
 static void open_family_map(lv_event_t * e);
@@ -1840,34 +1838,6 @@ static void render_local_into(const char * id, lv_obj_t * title,
     }
 }
 
-/* Return the n-th (wrapping) integration id from the comma-separated
- * settings.tile_rotate_members list. Returns 0 if the list is empty. */
-static int rotate_member_at(int n, char * out, size_t sz) {
-    const char * s = settings.tile_rotate_members;
-    if (!s[0]) return 0;
-    int count = 1;
-    for (const char * p = s; *p; p++) if (*p == ',') count++;
-    int want = ((n % count) + count) % count;
-    int idx = 0;
-    const char * start = s;
-    for (const char * p = s; ; p++) {
-        if (*p == ',' || *p == 0) {
-            if (idx == want) {
-                size_t len = (size_t)(p - start);
-                if (len >= sz) len = sz - 1;
-                memcpy(out, start, len); out[len] = 0;
-                /* trim spaces */
-                while (out[0] == ' ') memmove(out, out + 1, strlen(out));
-                return out[0] ? 1 : 0;
-            }
-            idx++; start = p + 1;
-            if (*p == 0) break;
-        }
-    }
-    return 0;
-}
-
-
 /* The Verlichting tile's rows: what they control is resolved on every use
  * from settings.tile_light1..8 (tile_lights.c), chosen with a long press on
  * the tile (screen_tile_lights.c). A dimmable light gets a slider when the
@@ -2383,31 +2353,6 @@ static void refresh_cb(lv_timer_t * t) {
 
     nw_ticker_update(home_tile_page);   /* ticker text + visibility (tile_news.c) */
     nw_modal_update();                  /* the open news reader (tile_news.c) */
-
-    /* Auto-rotate: page-1 slot 0 cycles through the chosen integrations every
-     * tile_rotate_seconds, counted in ticks of this refresh — no extra timer.
-     * The refresh runs every 500 ms, so a second is two ticks; the setting is
-     * shown to the user as seconds.
-     * Only runs if slot 0 has not been explicitly assigned to another integration. */
-    const char * slot0_bind = tile_slots_binding(TILE_SLOT_P1_0);
-    if (settings.tile_rotate_enabled && settings.tile_rotate_members[0] &&
-        (!slot0_bind || !slot0_bind[0])) {
-        static int rot_ctr = 0, rot_idx = 0;
-        int period = 2 * (settings.tile_rotate_seconds < 3 ? 3 : settings.tile_rotate_seconds);
-        if (++rot_ctr >= period) { rot_ctr = 0; rot_idx++; }
-        char id[48];
-        if (rotate_member_at(rot_idx, id, sizeof id)) {
-            snprintf(g_current_rot_id, sizeof g_current_rot_id, "%s", id);
-            if (strncmp(id, "local:", 6) == 0) {
-                render_local_into(id, p1_title[0], p1_main[0], p1_sub[0]);
-            } else {
-                const integration_meta_t * m = tile_slots_integration_by_id(id);
-                if (m) render_meta_into(m, p1_title[0], p1_main[0], p1_sub[0]);
-            }
-        }
-    } else {
-        g_current_rot_id[0] = '\0';
-    }
 
     /* Update-available banner — toggled live so the user sees it within
      * a refresh tick of the background checker finding a new release. */
@@ -2983,11 +2928,6 @@ static void on_page1_slot(lv_event_t * e) {
     for (int i = 0; i < g_p1_count; i++) {
         if (p1_main[i] && tapped == lv_obj_get_parent(p1_main[i])) {
             const char * b0 = tile_slots_binding(4 + i);
-            /* If slot 0 is auto-rotating and unassigned, open the currently displayed item */
-            if (i == 0 && settings.tile_rotate_enabled && settings.tile_rotate_members[0] &&
-                (!b0 || !b0[0]) && g_current_rot_id[0]) {
-                if (open_integration_by_id(g_current_rot_id)) return;
-            }
             if (check_slot_integration_open(4 + i)) return;
 
             /* Slot 0: efanlamp tile when configured and unassigned */
@@ -3872,10 +3812,10 @@ lv_obj_t * screen_home_create(void) {
      * Same modal as Settings → Tiles. Cheap to attach; the handler only
      * fires when LVGL's long-press timer expires (default 400 ms), so a
      * normal tap still routes through the existing CLICKED handler. */
-    lv_obj_add_event_cb(tile_energy, on_tile_longpress, LV_EVENT_LONG_PRESSED, NULL);
-    lv_obj_add_event_cb(tile_family, on_tile_longpress, LV_EVENT_LONG_PRESSED, NULL);
-    lv_obj_add_event_cb(tile_vent,   on_tile_longpress, LV_EVENT_LONG_PRESSED, NULL);
-    lv_obj_add_event_cb(tile_water,  on_tile_longpress, LV_EVENT_LONG_PRESSED, NULL);
+    lv_obj_add_event_cb(tile_energy, on_tile_longpress, LV_EVENT_LONG_PRESSED, (void *)(intptr_t)TILE_SLOT_ENERGY);
+    lv_obj_add_event_cb(tile_family, on_tile_longpress, LV_EVENT_LONG_PRESSED, (void *)(intptr_t)TILE_SLOT_FAMILY);
+    lv_obj_add_event_cb(tile_vent,   on_tile_longpress, LV_EVENT_LONG_PRESSED, (void *)(intptr_t)TILE_SLOT_VENT);
+    lv_obj_add_event_cb(tile_water,  on_tile_longpress, LV_EVENT_LONG_PRESSED, (void *)(intptr_t)TILE_SLOT_WATER);
     /* the big number, the flow line and the spinner (tile_water.c); the two labels also
      * show an app bound to this slot */
     wt_tile_build(water_t.tile, &lbl_inbox_main, &lbl_inbox_sub);

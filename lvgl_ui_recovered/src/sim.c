@@ -1851,7 +1851,7 @@ SIM_WIN(open_heating_modal)      SIM_WIN(open_presets_modal)       SIM_WIN(open_
 SIM_WIN(open_integrations_modal) SIM_WIN(open_ha_entities_modal)   SIM_WIN(open_mqtt_modal)
 SIM_WIN(open_news_modal)         SIM_WIN(open_notify_modal)        SIM_WIN(open_sound_modal)
 SIM_WIN(open_otbridge_modal)     SIM_WIN(open_telegram_modal)      SIM_WIN(open_tile_slots_modal)
-SIM_WIN(open_rotate_modal)       SIM_WIN(open_uimode_modal)
+SIM_WIN(open_uimode_modal)
 extern void screen_settings_open_tile_slot_single_modal(int slot);
 static lv_obj_t * sim_win_slot(void) {
     lv_obj_t * s = screen_settings_create(); screen_settings_open_tile_slot_single_modal(0); return s;
@@ -1937,7 +1937,6 @@ static const sim_screen_t SCREENS[] = {
     { "win_telegram",     sim_win_open_telegram_modal,     SCR_WINDOW, NULL },
     { "win_tile_slots",   sim_win_open_tile_slots_modal,   SCR_WINDOW, NULL },
     { "win_slot",         sim_win_slot,                    SCR_WINDOW, NULL },
-    { "win_rotate",       sim_win_open_rotate_modal,       SCR_WINDOW, NULL },
     { "win_uimode",       sim_win_open_uimode_modal,       SCR_WINDOW, NULL },
     { "adapters",      screen_adapters_create,            0,         NULL },
     { "meteradapters", screen_meteradapters_create,       0,         NULL },

@@ -9,6 +9,7 @@
  */
 #include "tile_slots.h"
 #include "settings.h"
+#include "tile_rot.h"
 #include "boxtalk.h"
 #include "notify.h"
 #include "i18n.h"
@@ -378,9 +379,51 @@ static char * slot_field(int slot) {
     }
 }
 
-const char * tile_slots_binding(int slot) {
+const char * tile_slots_binding_raw(int slot) {
     char * f = slot_field(slot);
     return (f && f[0]) ? f : NULL;
+}
+
+/* ---- Auto-rotate (the configuration itself is in tile_rot.c) ---- */
+static int slot_ok(int slot) { return slot >= 0 && slot < TILE_SLOT_COUNT; }
+int tile_slots_rotating(int slot) {            /* really cycling: on, two or more members */
+    return slot_ok(slot) && tile_rot_on(slot) && tile_rot_count(slot) >= 2;
+}
+int tile_slots_rot_seconds(int slot) { return tile_rot_secs(slot); }
+int tile_slots_rot_has(int slot, const char * id) { return slot_ok(slot) && tile_rot_has(slot, id); }
+int tile_slots_rot_set(int slot, const char * id, int on) { return slot_ok(slot) && tile_rot_set_member(slot, id, on); }
+void tile_slots_rot_clear(int slot) { tile_rot_clear(slot); }
+
+/* Can this member be shown right now? An app that was uninstalled, or a sensor that is no
+ * longer picked, is skipped instead of showing "tap to assign" for a whole interval. */
+static int rot_member_usable(const char * id) {
+    if (!strcmp(id, "-") || !strncmp(id, "local:", 6)) return 1;
+    if (!strcmp(id, "agenda") || !strcmp(id, "sonos") || !strcmp(id, "temperaturelogger")) return 1;   /* old aliases */
+    return tile_slots_integration_by_id(id) != NULL;
+}
+
+/* The member whose turn it is: the clock decides (seconds / interval), so rotating tiles stay
+ * in step and no timer is needed. Unusable members are skipped; none usable = the fixed binding. */
+const char * tile_slots_binding(int slot) {
+    if (slot_ok(slot) && tile_rot_on(slot)) {
+        static char cur[TILE_SLOT_COUNT][INTEG_ID_MAX + 8];
+        char id[INTEG_ID_MAX + 8];
+        int n = tile_rot_count(slot), usable = 0;
+        for (int i = 0; i < n; i++)
+            if (tile_rot_member(slot, i, id, sizeof id) && rot_member_usable(id)) usable++;
+        if (usable > 0) {
+            struct timespec ts;
+            clock_gettime(CLOCK_MONOTONIC, &ts);
+            int want = (int)((long)(ts.tv_sec / tile_rot_secs(slot)) % usable);
+            for (int i = 0, k = 0; i < n; i++) {
+                if (!tile_rot_member(slot, i, id, sizeof id) || !rot_member_usable(id)) continue;
+                if (k++ != want) continue;
+                snprintf(cur[slot], sizeof cur[slot], "%s", id);
+                return strcmp(cur[slot], "-") ? cur[slot] : NULL;      /* "-" = the tile's own content */
+            }
+        }
+    }
+    return tile_slots_binding_raw(slot);
 }
 
 const integration_meta_t * tile_slots_meta_for(int slot) {
@@ -395,9 +438,6 @@ void tile_slots_bind(int slot, const char * integration_id) {
     /* every tile_slot_* field is char[48], as tile_slot_energy */
     snprintf(f, sizeof settings.tile_slot_energy, "%s",
              integration_id ? integration_id : "");
-    if (slot == TILE_SLOT_P1_0 && integration_id && integration_id[0]) {
-        settings.tile_rotate_enabled = 0;
-    }
     settings_save();
     fprintf(stderr, "[tiles] slot %s bound to '%s'\n",
             tile_slot_label(slot), f);
@@ -604,3 +644,4 @@ void tile_slots_subscribe_all(void) {
         }
     }
 }
+

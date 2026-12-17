@@ -420,7 +420,7 @@ Tik op een lege Integratie-tegel, of houd een tegel lang ingedrukt. Dan kies je 
 - **WiFi QR-code:** zie hieronder;
 - **Ingebouwd:** Energie, Water, Ventilatie, Familie of Agenda.
 
-Met **Auto-wisselen** laat je één tegel rouleren langs meerdere integraties (instelbaar interval).
+In **Tegelinhoud** zie je een plattegrond van het startscherm (tabs voor Startscherm, Pagina 2 en Pagina 3). Tik op een tegel en kies **Vast** (één ding) of **Wisselen**: vink aan welke dingen om de beurt getoond worden (A-Z, geen maximum) en stel het interval in (3 tot 120 seconden). Elke tegel kan zijn eigen set hebben; een tegel die wisselt heeft stipjes in de plattegrond. Tegels waarvan de inhoud vast ligt (klok, thermostaat, nieuws, weer, ...) staan grijs en zeggen dat de inhoud niet te kiezen is. De tab **Dimscherm** laat de blokken van het dimscherm zien; het blok Integratie kies je daar op dezelfde manier. Heeft een tegel een Home Assistant- of Domoticz-apparaat, of een WiFi-QR-code, dan staan de knoppen daarvoor in hetzelfde paneel (met **Ontkoppel**). Lang drukken op een tegel, of tikken op een lege tegel, opent dit scherm met die tegel gekozen.
 
 ![Tegels toewijzen](handleiding/30-inst-tegels.png)
 
@@ -662,7 +662,6 @@ Het tandwiel rechtsboven opent **Instellingen**.
 | **Afval** | Afvalverwerker, waarschuwing op het dimscherm | [12](#afval) |
 | **Agenda** | iCal-links, Home Assistant-agenda, herinneringen | [12](#agenda) |
 | **Animaties** | Feestelijke effecten | [12](#animaties) |
-| **Auto-wisselen** | Een tegel laten rouleren langs integraties | [schermafdruk](handleiding/30-inst-auto-wisselen.png) |
 | **Clientmodus** | Deze Toon als kopie van een andere Toon | [13](#een-tweede-toon-clientmodus) |
 | **Dim indeling** | Je eigen dimscherm | [4](#4-het-dimscherm) |
 | **Domoticz** | Host, gebruiker en wachtwoord (een eigen Domoticz-gebruiker beperkt welke apparaten de Toon ziet), **Licht/zonwering** | [schermafdruk](handleiding/30-inst-domoticz.png) |
